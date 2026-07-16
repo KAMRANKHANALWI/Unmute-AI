@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { uploadAudio } from "@/lib/api";
 import { VoiceProcessResponse } from "@/types/voice";
+import { speakResponse } from "@/lib/speech";
 
 export function useVoice() {
   const [loading, setLoading] = useState(false);
@@ -21,6 +22,8 @@ export function useVoice() {
       const result = await uploadAudio(file);
 
       setResponse(result);
+
+      speakResponse(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {

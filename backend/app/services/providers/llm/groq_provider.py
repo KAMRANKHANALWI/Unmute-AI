@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 
 from groq import Groq
 
@@ -19,15 +20,13 @@ class GroqProvider(BaseLLMProvider):
 
         logger.info("Using Groq Provider")
 
-    async def analyze(
-        self,
-        transcript: str,
-    ):
+    async def analyze(self, transcript: str) -> AccessibilityResult:
 
         completion = self.client.chat.completions.create(
             model="llama-3.3-70b-versatile",
             # model="llama-3.1-8b-instant",
             temperature=0,
+            response_format={"type": "json_object"},
             messages=[
                 {
                     "role": "system",
@@ -40,21 +39,35 @@ class GroqProvider(BaseLLMProvider):
             ],
         )
 
-        content = completion.choices[0].message.content
+        content = completion.choices[0].message.content or ""
 
-        logger.info("Groq Raw Response:\n%s", content)
+        logger.info("========== RAW GROQ RESPONSE ==========")
+        logger.info(repr(content))
+        logger.info("=======================================")
 
         try:
 
-            data = json.loads(content)
+            # Extract JSON even if wrapped in markdown
+            match = re.search(r"\{.*\}", content, re.DOTALL)
 
-            return AccessibilityResult(**data)
+            if not match:
+                raise RuntimeError("No JSON object found in Groq response.")
+
+            json_string = match.group()
+
+            data = json.loads(json_string)
+
+            result = AccessibilityResult(**data)
+
+            logger.info("AccessibilityResult validated successfully.")
+
+            return result
 
         except json.JSONDecodeError:
 
-            logger.exception("Failed to parse JSON returned by Groq.")
+            logger.exception("Failed to decode JSON returned by Groq.")
 
-            raise RuntimeError("Groq returned invalid JSON.")
+            raise RuntimeError("Groq returned malformed JSON.")
 
         except Exception:
 

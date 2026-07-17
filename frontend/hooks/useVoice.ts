@@ -2,16 +2,25 @@
 
 import { useState } from "react";
 
-import { uploadAudio } from "@/lib/api";
-import { VoiceProcessResponse } from "@/types/voice";
-import { speakResponse } from "@/lib/speech";
+import { chat, uploadAudio } from "@/lib/api";
+import { speak } from "@/lib/speech";
+
+import { ConversationMessage } from "@/types/conversation";
+import { ChatResponse, VoiceProcessResponse } from "@/types/voice";
 
 export function useVoice() {
   const [loading, setLoading] = useState(false);
 
   const [error, setError] = useState("");
 
-  const [response, setResponse] = useState<VoiceProcessResponse | null>(null);
+  const [response, setResponse] =
+    useState<VoiceProcessResponse | null>(null);
+
+  const [messages, setMessages] =
+    useState<ConversationMessage[]>([]);
+
+  const [sessionId, setSessionId] =
+    useState<string>();
 
   async function processAudio(file: File) {
     try {
@@ -19,13 +28,62 @@ export function useVoice() {
 
       setError("");
 
-      const result = await uploadAudio(file);
+      // ----------------------------
+      // Step 1
+      // Speech + Accessibility
+      // ----------------------------
+      const voiceResult = await uploadAudio(
+        file,
+        sessionId,
+      );
 
-      setResponse(result);
+      setResponse(voiceResult);
 
-      speakResponse(result);
+      setSessionId(voiceResult.session_id);
+
+      // ----------------------------
+      // Step 2
+      // Chat
+      // ----------------------------
+      const chatResult: ChatResponse = await chat(
+        voiceResult.accessibility.clean_transcript,
+        voiceResult.session_id,
+      );
+
+      // ----------------------------
+      // Step 3
+      // Update conversation
+      // ----------------------------
+      setMessages((previous) => [
+        ...previous,
+
+        {
+          id: crypto.randomUUID(),
+          role: "user",
+          transcript: voiceResult.speech.raw_transcript,
+          understood: voiceResult.accessibility.clean_transcript,
+          content: voiceResult.accessibility.clean_transcript,
+        },
+
+        {
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: chatResult.reply,
+        },
+      ]);
+
+      // ----------------------------
+      // Step 4
+      // Speak
+      // ----------------------------
+      speak(chatResult.reply);
+
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong."
+      );
     } finally {
       setLoading(false);
     }
@@ -34,6 +92,10 @@ export function useVoice() {
   function reset() {
     setResponse(null);
 
+    setMessages([]);
+
+    setSessionId(undefined);
+
     setError("");
   }
 
@@ -41,6 +103,7 @@ export function useVoice() {
     loading,
     error,
     response,
+    messages,
     processAudio,
     reset,
   };

@@ -14,8 +14,19 @@ export interface AccessibilityResult {
   clarification_question: string | null;
 }
 
+export interface SessionStatus {
+  active: boolean;
+  ended: boolean;
+}
+
 export interface VoiceProcessResponse {
+  session_id: string;
   filename: string;
   speech: SpeechResult;
   accessibility: AccessibilityResult;
+}
+
+export interface ChatResponse {
+  session_id: string;
+  reply: string;
 }

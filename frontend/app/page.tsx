@@ -2,15 +2,17 @@
 
 import UploadSection from "@/components/UploadSection";
 import LoadingState from "@/components/LoadingState";
-import SpeechCard from "@/components/SpeechCard";
-import AccessibilityCard from "@/components/AccessibilityCard";
+// import SpeechCard from "@/components/SpeechCard";
+// import AccessibilityCard from "@/components/AccessibilityCard";
+import ConversationHistory from "@/components/ConversationHistory";
 import Recorder from "@/components/Recorder";
 import { useRecorder } from "@/hooks/useRecorder";
 
 import { useVoice } from "@/hooks/useVoice";
 
 export default function Home() {
-  const { loading, response, error, processAudio } = useVoice();
+  // const { loading, response, error, processAudio } = useVoice();
+  const { loading, response, messages, error, processAudio } = useVoice();
 
   const { isRecording, startRecording, stopRecording } = useRecorder({
     onRecordingComplete: processAudio,
@@ -43,13 +45,14 @@ export default function Home() {
           </div>
         )}
 
-        {response && (
+        {/* {response && (
           <>
             <SpeechCard speech={response.speech} />
 
             <AccessibilityCard accessibility={response.accessibility} />
           </>
-        )}
+        )} */}
+        {messages.length > 0 && <ConversationHistory messages={messages} />}
       </div>
     </main>
   );
